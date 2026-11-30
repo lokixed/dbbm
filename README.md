@@ -20,7 +20,7 @@ docker compose up --build -d
 
 Open <http://localhost:8080>, create the admin account, then sign in.
 
-A prebuilt image is on Docker Hub (`lokixed/dbbm`) and GHCR (`ghcr.io/lokixed/dbbm`). The [landing page](https://lokixed.github.io/dbbm/) and [docs/DOCKERHUB.md](docs/DOCKERHUB.md) list the tags and a compose file that uses the image instead of building.
+A prebuilt image is on Docker Hub (`ankityadavpurson/dbbm`) and GHCR (`ghcr.io/lokixed/dbbm`). The [landing page](https://lokixed.github.io/dbbm/) and [docs/DOCKERHUB.md](docs/DOCKERHUB.md) list the tags and a compose file that uses the image instead of building.
 
 - Port 8080 is published on all host interfaces. To reach it from other machines, put Caddy or Traefik in front for HTTPS and set `COOKIE_SECURE=true` in `.env`.
 - Losing `app_key.txt` means re-entering every stored credential.

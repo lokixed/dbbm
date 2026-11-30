@@ -125,11 +125,11 @@
         <p class="lead">DBBM backs up MySQL, PostgreSQL, MongoDB and Firestore to a local volume and Google Drive, on a schedule, with a web UI. One container, one <code>docker compose up</code>.</p>
         <div class="actions">
           <a class="btn primary" href="#quick-start">Run it in 2 minutes</a>
-          <a class="btn secondary" href="https://hub.docker.com/r/lokixed/dbbm">Docker Hub</a>
+          <a class="btn secondary" href="https://hub.docker.com/r/ankityadavpurson/dbbm">Docker Hub</a>
           <a class="btn secondary" href="https://github.com/lokixed/dbbm">Source on GitHub</a>
         </div>
         <p class="latest">Latest release: <a class="release-link" href="https://github.com/lokixed/dbbm/releases"><strong>v<span class="ver">1.0.0-rc.1</span></strong></a>
-          <span aria-hidden="true">&middot;</span> <code>docker pull lokixed/dbbm:<span class="ver">1.0.0-rc.1</span></code></p>
+          <span aria-hidden="true">&middot;</span> <code>docker pull ankityadavpurson/dbbm:<span class="ver">1.0.0-rc.1</span></code></p>
       </div>
 
       <section aria-labelledby="features">
@@ -158,7 +158,7 @@ mkdir -p data backups</code></pre></div>
         <p>Set <code>user</code> to your own user and group IDs (<code>id -u</code> and <code>id -g</code>) so the folders are readable and writable.</p>
         <div class="code"><pre><code>services:
   dbbm:
-    image: lokixed/dbbm:<span class="ver">1.0.0-rc.1</span>
+    image: ankityadavpurson/dbbm:<span class="ver">1.0.0-rc.1</span>
     restart: unless-stopped
     user: "1000:1000"
     ports:
@@ -198,7 +198,7 @@ curl http://localhost:8080/healthz</code></pre></div>
 
       <section id="tags" aria-labelledby="tags-title">
         <h2 id="tags-title">Image tags</h2>
-        <p>The same image is on Docker Hub (<code>lokixed/dbbm</code>) and GitHub Container Registry (<code>ghcr.io/lokixed/dbbm</code>). It is signed with cosign (keyless) and carries an SBOM.</p>
+        <p>The same image is on Docker Hub (<code>ankityadavpurson/dbbm</code>) and GitHub Container Registry (<code>ghcr.io/lokixed/dbbm</code>). It is signed with cosign (keyless) and carries an SBOM.</p>
         <div class="table-scroll"><table>
           <thead><tr><th>Tag</th><th>Meaning</th></tr></thead>
           <tbody>
@@ -257,7 +257,7 @@ docker compose up -d</code></pre></div>
     <div class="wrap">
       <p>
         <a href="https://github.com/lokixed/dbbm">GitHub</a>
-        <a href="https://hub.docker.com/r/lokixed/dbbm">Docker Hub</a>
+        <a href="https://hub.docker.com/r/ankityadavpurson/dbbm">Docker Hub</a>
         <a href="https://github.com/lokixed/dbbm/pkgs/container/dbbm">GHCR</a>
         <a href="https://github.com/lokixed/dbbm/issues">Issues</a>
         <a href="https://github.com/lokixed/dbbm/blob/main/LICENSE">MIT license</a>

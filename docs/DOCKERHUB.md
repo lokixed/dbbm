@@ -30,7 +30,7 @@ Create a `docker-compose.yml`:
 ```yaml
 services:
   dbbm:
-    image: lokixed/dbbm:1.0.0-rc.1
+    image: ankityadavpurson/dbbm:1.0.0-rc.1
     restart: unless-stopped
     # Match your host user so the bind mounts are readable and writable.
     user: "1000:1000"
