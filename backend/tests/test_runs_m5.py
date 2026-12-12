@@ -336,3 +336,6 @@ def test_dashboard_shape(authed: TestClient, fake_rclone: FakeRclone) -> None:
     assert health["gdrive1"]["last_success_at"] and health["local1"]["last_success_at"]
     assert health["gdrive1"]["auth_status"] == "ok"
     assert health["gdrive1"]["last_error_class"] is None
+    for name in ("gdrive1", "local1"):
+        assert health[name]["artifact_count"] >= 1
+        assert health[name]["stored_bytes"] > 0

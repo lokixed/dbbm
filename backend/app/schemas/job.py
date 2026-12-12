@@ -197,6 +197,8 @@ class DashboardDestinationOut(BaseModel):
     auth_status: str
     auth_checked_at: datetime | None
     last_success_at: datetime | None
+    stored_bytes: int = 0
+    artifact_count: int = 0
     last_error_class: str | None
 
 

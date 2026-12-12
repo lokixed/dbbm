@@ -351,6 +351,8 @@ export interface DestinationHealth {
   auth_status: DestinationAuthStatus;
   auth_checked_at: string | null;
   last_success_at: string | null;
+  stored_bytes: number;
+  artifact_count: number;
   last_error_class: ErrorClass | null;
 }
 

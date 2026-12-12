@@ -34,6 +34,15 @@ const HEALTH_COLUMNS: DataGridColumn<DestinationHealth>[] = [
     render: (d) => (d.last_success_at ? <RelativeTime date={d.last_success_at} /> : "Never"),
   },
   {
+    key: "stored", sortable: true, accessor: (d) => d.stored_bytes,
+    header: "Stored",
+    render: (d) => (
+      <Tooltip text={`${d.artifact_count} backup file${d.artifact_count === 1 ? "" : "s"}`}>
+        <span>{formatBytes(d.stored_bytes)}</span>
+      </Tooltip>
+    ),
+  },
+  {
     key: "status", sortable: true, accessor: (d) => d.auth_status,
     header: "Status",
     render: (d) => (

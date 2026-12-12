@@ -144,19 +144,28 @@ def _latest_outcomes(db: Session) -> dict[str, dict[str, Any]]:
     return latest
 
 
+def _stored_totals(db: Session) -> dict[Any, tuple[datetime | None, int, int]]:
+    """Per destination: newest live artifact time, total live bytes and live artifact count."""
+    rows = db.exec(
+        select(
+            Artifact.destination_id,
+            func.max(Artifact.created_at),
+            func.coalesce(func.sum(Artifact.size_bytes), 0),
+            func.count(),
+        )
+        .where(col(Artifact.deleted_at).is_(None))
+        .group_by(col(Artifact.destination_id))
+    ).all()
+    return {dest: (latest, int(total), int(count)) for dest, latest, total, count in rows}
+
+
 def _destinations(db: Session) -> list[DashboardDestinationOut]:
-    last_success = dict(
-        db.exec(
-            select(Artifact.destination_id, func.max(Artifact.created_at))
-            .where(col(Artifact.deleted_at).is_(None))
-            .group_by(col(Artifact.destination_id))
-        ).all()
-    )
+    totals = _stored_totals(db)
     outcomes = _latest_outcomes(db)
     result: list[DashboardDestinationOut] = []
     for row in db.exec(select(Destination).order_by(col(Destination.name))).all():
         outcome = outcomes.get(str(row.id), {})
-        success = last_success.get(row.id)
+        success, stored_bytes, artifact_count = totals.get(row.id, (None, 0, 0))
         result.append(
             DashboardDestinationOut(
                 id=str(row.id),
@@ -165,6 +174,8 @@ def _destinations(db: Session) -> list[DashboardDestinationOut]:
                 auth_status=row.auth_status,
                 auth_checked_at=row.auth_checked_at,
                 last_success_at=success.replace(tzinfo=UTC) if success else None,
+                stored_bytes=stored_bytes,
+                artifact_count=artifact_count,
                 last_error_class=(
                     outcome.get("error_class") if outcome.get("status") == "failed" else None
                 ),
