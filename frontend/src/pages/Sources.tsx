@@ -12,7 +12,7 @@ import Trash2Icon from "xedonium/icons/Trash2";
 import { useDeleteSource, useSources, useTestSource } from "@/api/sources";
 import type { SourceRecord } from "@/api/types";
 import { RowMenu } from "@/components/RowMenu";
-import { SourceTypeLabel } from "@/components/SourceTypeIcon";
+import { SourceTypeBetaBadge, SourceTypeLabel } from "@/components/SourceTypeIcon";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { LastTested, StatusBadge } from "@/components/StatusBadge";
 import { useToast } from "@/components/toast";
@@ -63,7 +63,12 @@ export default function SourcesPage() {
 
   const columns: DataGridColumn<SourceRecord>[] = [
     { key: "name", sortable: true, accessor: (s) => s.name, header: "Name", render: (source) => <Link to={`/sources/${encodeURIComponent(source.id)}`} className="whitespace-nowrap font-medium hover:underline">{source.name}</Link> },
-    { key: "type", sortable: true, accessor: (s) => typeLabel(s.type), header: "Type", render: (source) => <SourceTypeLabel type={source.type}>{typeLabel(source.type)}</SourceTypeLabel> },
+    { key: "type", sortable: true, accessor: (s) => typeLabel(s.type), header: "Type", render: (source) => (
+      <span className="flex items-center gap-2">
+        <SourceTypeLabel type={source.type}>{typeLabel(source.type)}</SourceTypeLabel>
+        <SourceTypeBetaBadge type={source.type} />
+      </span>
+    ) },
     { key: "status", sortable: true, accessor: (s) => (s.last_test ? (s.last_test.ok ? "OK" : "Failed") : "Never tested"), header: "Status", render: (source) =>
         test.isPending && test.variables === source.id ? (
           <Loader variant="inline" size="sm" label="Testing..." />

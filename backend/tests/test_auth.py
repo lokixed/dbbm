@@ -68,6 +68,24 @@ def test_login_failure_wrong_password_and_unknown_user(client: TestClient) -> No
     assert client.get("/api/auth/me").status_code == 401
 
 
+def test_login_failure_audit_never_keeps_an_unknown_username(client: TestClient) -> None:
+    """People type their password into the username field; it must not reach the audit log."""
+    setup_admin(client)
+    typed = "my-secret-passphrase"
+    assert login(client, username=typed).status_code == 401
+    assert login(client, password="wrong").status_code == 401
+    for _ in range(get_settings().login_max_attempts + 1):
+        blocked = login(client, username=typed)
+    assert blocked.status_code == 429
+    with Session(get_engine()) as db:
+        rows = db.exec(select(AuditLog).where(AuditLog.action == "auth.login.failure")).all()
+    assert all(typed not in f"{r.username} {r.details}" for r in rows)
+    found = {(r.username, r.details["reason"], r.details.get("unknown_user")) for r in rows}
+    assert (None, "bad_credentials", True) in found
+    assert (None, "rate_limited", True) in found
+    assert ("admin", "bad_credentials", None) in found
+
+
 def test_secure_cookie_flag_follows_setting(
     client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:

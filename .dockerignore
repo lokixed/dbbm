@@ -15,8 +15,13 @@ backend/tests
 **/.ruff_cache
 data
 backups
-app_key.txt
-.env
-.env.*
-*.db
-*.log
+# Never copy local secrets or databases into the image, from any folder.
+**/app_key*
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/*.db
+**/*.db-*
+**/*.log
+**/*.egg-info

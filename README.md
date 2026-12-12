@@ -1,8 +1,8 @@
 # DBBM - Database Backup & Management
 
-Self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore to a local volume and Google Drive, with a web UI.
+Self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore (beta) to a local volume and Google Drive, with a web UI.
 
-> **Status: 1.0.0 release candidate.** Backups of MySQL, PostgreSQL, MongoDB and Firestore to local and Google Drive destinations, schedules, retention, notifications, a backups browser with download and restore, age encryption, an audit log and admin tools. See [CHANGELOG.md](CHANGELOG.md) for what is left before 1.0, and [docs/DESIGN.md](docs/DESIGN.md) for the design.
+> **Status: 1.0.0 release candidate.** Backups of MySQL, PostgreSQL, MongoDB and Firestore (beta) to local and Google Drive destinations, schedules, retention, notifications, a backups browser with download and restore, age encryption, an audit log and admin tools. See [CHANGELOG.md](CHANGELOG.md) for what is left before 1.0, and [docs/DESIGN.md](docs/DESIGN.md) for the design.
 
 ## Quick start
 
@@ -94,7 +94,11 @@ Admin commands run inside the container: `python -m app.cli --help` (`rotate-key
 | MySQL | `mysqldump` 8.4 | One `.sql.gz` per database |
 | PostgreSQL | `pg_dump` 18 (optional `pg_dumpall --globals-only`) | One `.dump` (custom format) per database |
 | MongoDB | `mongodump` (MongoDB Database Tools) | **Per database** (default): one `.archive.gz` per selected database. **Full instance with oplog**: one `.archive.gz` of the whole replica set (`--oplog`); fails early on a standalone server. The databases selection is ignored in this mode |
-| Firestore | Google REST APIs (Firestore and Cloud Storage); no CLI | One `.tar.gz` of a managed export, downloaded from a staging bucket |
+| Firestore (beta) | Google REST APIs (Firestore and Cloud Storage); no CLI | One `.tar.gz` of a managed export, downloaded from a staging bucket |
+
+Firestore support is in **beta**: it is tested against a fake Google service, not yet against a real project. Do a test restore before you rely on these backups.
+
+The optional PostgreSQL globals file (roles) contains the roles' password hashes. Turn on [backup encryption](#backup-encryption) for jobs that include it.
 
 **All databases** skips system databases (MySQL `information_schema`, `mysql`, `performance_schema`, `sys`; PostgreSQL `postgres`, `template0`, `template1`; MongoDB `admin`, `config`, `local`). Pick them under **Selected databases** to back them up. If nothing is left, the run fails with "There are no databases to back up on this source" and names what was skipped.
 

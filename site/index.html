@@ -122,7 +122,7 @@
     <div class="wrap">
       <div class="hero">
         <h1>Database Backup &amp; Management</h1>
-        <p class="lead">DBBM backs up MySQL, PostgreSQL, MongoDB and Firestore to a local volume and Google Drive, on a schedule, with a web UI. One container, one <code>docker compose up</code>.</p>
+        <p class="lead">DBBM backs up MySQL, PostgreSQL, MongoDB and Firestore (beta) to a local volume and Google Drive, on a schedule, with a web UI. One container, one <code>docker compose up</code>.</p>
         <div class="actions">
           <a class="btn primary" href="#quick-start">Run it in 2 minutes</a>
           <a class="btn secondary" href="https://hub.docker.com/r/ankityadavpurson/dbbm">Docker Hub</a>
@@ -135,7 +135,7 @@
       <section aria-labelledby="features">
         <h2 id="features">What you get</h2>
         <div class="cards">
-          <div class="card"><h3>Four engines</h3><p>MySQL, PostgreSQL, MongoDB and Firestore, with per-database selection and connection tests.</p></div>
+          <div class="card"><h3>Four engines</h3><p>MySQL, PostgreSQL, MongoDB and Firestore (beta), with per-database selection and connection tests.</p></div>
           <div class="card"><h3>Two copies, verified</h3><p>A local volume and Google Drive. Every file is checked with SHA-256 and a manifest.</p></div>
           <div class="card"><h3>Schedules and retention</h3><p>Cron-style schedules, missed-run catch-up, keep-last and keep-days retention.</p></div>
           <div class="card"><h3>Restore wizard</h3><p>Restore into a registered source, choose some tables or collections, and watch a live log.</p></div>
@@ -240,7 +240,7 @@ docker compose up -d</code></pre></div>
         <h3>Google Drive and Firestore</h3>
         <ul>
           <li><strong>Google Drive</strong> uses <code>rclone</code> inside the image. Create an OAuth client, publish the consent screen (apps left in Testing get tokens that expire after 7 days), then click <em>Connect Google Drive</em> in <em>Destinations</em>. Your DBBM does not need to be reachable from the internet. You can also paste a token from <code>rclone authorize</code>.</li>
-          <li><strong>Firestore</strong> needs the Cloud Firestore API enabled, a Cloud Storage staging bucket, and a service account with <code>roles/datastore.importExportAdmin</code> plus read and write on the bucket. The app calls Google's REST APIs directly, so no extra tool is installed.</li>
+          <li><strong>Firestore</strong> (beta; do a test restore before you rely on it) needs the Cloud Firestore API enabled, a Cloud Storage staging bucket, and a service account with <code>roles/datastore.importExportAdmin</code> plus read and write on the bucket. The app calls Google's REST APIs directly, so no extra tool is installed.</li>
         </ul>
         <p>The full guide is in the <a href="https://github.com/lokixed/dbbm#readme">README</a> and <a href="https://github.com/lokixed/dbbm/blob/main/docs/OPERATIONS.md">operations guide</a>.</p>
       </section>

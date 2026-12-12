@@ -1,6 +1,6 @@
 # DBBM - Database Backup & Management
 
-Self-hosted backups for **MySQL, PostgreSQL, MongoDB and Firestore** to a local volume and Google
+Self-hosted backups for **MySQL, PostgreSQL, MongoDB and Firestore (beta)** to a local volume and Google
 Drive, with a web UI. One container, one `docker compose up`.
 
 - Schedules, retention, notifications (Slack, email, webhook) and live run logs.

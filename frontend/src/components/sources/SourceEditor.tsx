@@ -13,7 +13,7 @@ import { DialogFooter } from "@/components/DialogFrame";
 import { ApiError } from "@/api/client";
 import { useSaveSource, useTestSourceDraft } from "@/api/sources";
 import type { SourceRecord, SourceType, TestResult } from "@/api/types";
-import { SourceTypeIcon, SourceTypeLabel } from "@/components/SourceTypeIcon";
+import { SourceTypeBetaBadge, SourceTypeIcon, SourceTypeLabel } from "@/components/SourceTypeIcon";
 import { DatabaseMultiSelect } from "@/components/DatabaseMultiSelect";
 import { ConnectionStringFill } from "@/components/sources/ConnectionStringFill";
 import { FirestoreSetup } from "@/components/sources/FirestoreSetup";
@@ -34,7 +34,7 @@ import {
   type SourceFormValues,
 } from "@/lib/sourceForm";
 import { ConnectionStringError, parseConnectionString, type ParsedConnection } from "@/lib/connectionString";
-import { SKIPPED_UNDER_ALL } from "@/lib/sourceType";
+import { isBetaSourceType, SKIPPED_UNDER_ALL } from "@/lib/sourceType";
 import { checkServiceAccount } from "@/lib/validation";
 
 const SECRET_FIELDS = ["password", "uri", "service_account_json"] as const;
@@ -56,7 +56,7 @@ function TypePicker({ onPick }: { onPick: (type: SourceType) => void }) {
             type="button"
             variant="secondary"
             onClick={() => onPick(type)}
-            className="!h-auto !items-start !justify-start !p-4 !text-left"
+            className="relative !h-auto !items-start !justify-start !p-4 !text-left"
           >
             <span className="flex items-start gap-3">
               <SourceTypeIcon type={type} className="h-8 w-8 !p-1" />
@@ -64,6 +64,9 @@ function TypePicker({ onPick }: { onPick: (type: SourceType) => void }) {
                 <span className="block font-medium">{label}</span>
                 <span className="block text-xs font-normal text-app-muted">{hint}</span>
               </span>
+            </span>
+            <span className="absolute right-2 top-2 flex">
+              <SourceTypeBetaBadge type={type} />
             </span>
           </Button>
         ))}
@@ -241,14 +244,21 @@ function SourceForm({ type, source, onClose, onBack }: SourceFormProps) {
 
   return (
     <form onSubmit={(event) => event.preventDefault()} className="space-y-5" noValidate>
-      <p className="flex items-center text-sm text-app-muted">
+      <div className="flex items-center gap-2 text-sm text-app-muted">
         <SourceTypeLabel type={type}>{typeLabel}</SourceTypeLabel>
+        <SourceTypeBetaBadge type={type} />
         {onBack && record === null && (
           <Button type="button" variant="flat" className="ml-2" onClick={onBack}>
             Change type
           </Button>
         )}
-      </p>
+      </div>
+
+      {isBetaSourceType(type) && (
+        <Alert tone="info">
+          {typeLabel} support is in beta. Do a test restore into a separate project before you rely on these backups.
+        </Alert>
+      )}
 
       {record?.secrets_error && <Alert tone="danger">{record.secrets_error}</Alert>}
 
@@ -320,7 +330,7 @@ function SourceForm({ type, source, onClose, onBack }: SourceFormProps) {
       {type === "postgres" && (
         <Checkbox
           label="Also back up roles and other global objects"
-          description="Needs a superuser. If it fails, the run still succeeds and shows a warning."
+          description="Needs a superuser. The file contains the roles' password hashes, so encrypt these backups. If it fails, the run still succeeds and shows a warning."
           {...bindBool(form, "includeGlobals")}
         />
       )}

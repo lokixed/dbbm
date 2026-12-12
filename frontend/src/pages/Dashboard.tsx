@@ -96,16 +96,19 @@ function OverviewCards({ data }: { data: Dashboard }) {
   const failures = data.failures_24h.slice(0, FAILURES_PREVIEW);
   const hiddenFailures = data.failures_24h.length - FAILURES_PREVIEW;
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-4 xl:grid-cols-3">
       <Card title="Next scheduled runs" headingLevel={2}>
-        <div className="space-y-1 text-sm">
-          {data.next_runs.length === 0 && <HelperText>No scheduled jobs.</HelperText>}
+        {data.next_runs.length === 0 && <HelperText>No scheduled jobs.</HelperText>}
+        {/* Columns: job, schedule (a long time zone is cut off under it, so job names keep their room), next run. */}
+        <div className="grid grid-cols-[minmax(0,1fr)_minmax(5rem,auto)_auto] gap-x-3 gap-y-2 text-sm">
           {data.next_runs.map((n) => (
-            <div key={n.job_id} className="flex justify-between gap-2">
+            <div key={n.job_id} className="contents">
               <SourceTypeLabel type={sourceTypeOf(n.job_id)} className="font-medium">{n.job_name}</SourceTypeLabel>
-              <Tooltip text={`${n.schedule} (${n.timezone})`}>
-                <span className="text-app-muted"><RelativeTime date={n.next_run_at} /></span>
-              </Tooltip>
+              <span className="text-app-muted">
+                <span className="block whitespace-nowrap">{n.schedule}</span>
+                <span className="block w-0 min-w-full truncate text-xs" title={n.timezone}>{n.timezone}</span>
+              </span>
+              <span className="whitespace-nowrap text-right text-app-muted"><RelativeTime date={n.next_run_at} /></span>
             </div>
           ))}
         </div>

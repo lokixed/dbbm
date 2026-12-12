@@ -1,5 +1,6 @@
 import logging
 import threading
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from sqlmodel import Session, col, select
@@ -70,6 +71,16 @@ def setup(body: SetupRequest, request: Request, db: SessionDep) -> UserOut:
     return _user_out(user)
 
 
+def _audit_login_failure(db: Session, user: User | None, reason: str, ip: str | None) -> None:
+    """Record a failed sign-in. The typed name is kept only when it is a real account: people
+    type their password into the username field, and the audit log is readable in the UI."""
+    details: dict[str, Any] = {"reason": reason}
+    if user is None:
+        details["unknown_user"] = True
+    write_audit(db, "auth.login.failure", user=user, details=details, ip=ip)
+    db.commit()
+
+
 @router.post("/login")
 def login(
     body: LoginRequest,
@@ -80,17 +91,11 @@ def login(
 ) -> UserOut:
     ip = client_ip(request)
     limiter = get_rate_limiter()
+    user = db.exec(select(User).where(col(User.username) == body.username)).first()
 
     retry_after = limiter.retry_after(ip, body.username)
     if retry_after:
-        write_audit(
-            db,
-            "auth.login.failure",
-            username=body.username,
-            details={"reason": "rate_limited"},
-            ip=ip,
-        )
-        db.commit()
+        _audit_login_failure(db, user, "rate_limited", ip)
         logger.warning("Login blocked by rate limit")
         raise HTTPException(
             status_code=429,
@@ -99,20 +104,11 @@ def login(
         )
 
     password = body.password.get_secret_value()
-    user = db.exec(select(User).where(col(User.username) == body.username)).first()
     if user is None:
         burn_password_check(password)
     if user is None or not verify_password(user.password_hash, password):
         limiter.record_failure(ip, body.username)
-        write_audit(
-            db,
-            "auth.login.failure",
-            user=user,
-            username=body.username,
-            details={"reason": "bad_credentials"},
-            ip=ip,
-        )
-        db.commit()
+        _audit_login_failure(db, user, "bad_credentials", ip)
         logger.info("Login failed")
         raise HTTPException(status_code=401, detail="Invalid username or password")
 

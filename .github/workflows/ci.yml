@@ -1,0 +1,135 @@
+name: CI
+
+# Tests and scans for a pull request: when it is opened and on every commit pushed to it.
+#   changes -> security -> backend + frontend
+# A check is skipped when none of its files changed. Nothing is built or published here: after the
+# merge, deploy.yml does that. It does not repeat these checks, so change main through pull requests.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  # Decides which checks are needed, from the files the pull request changed. A manual run or an
+  # unknown base runs everything.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2> /dev/null; then
+            files="ALL"
+          else
+            files="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
+          fi
+          echo "Changed files: $files"
+          check() {
+            if [ "$files" = ALL ] || echo "$files" | grep -Eq "$2"; then
+              echo "$1=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "$1=false" >> "$GITHUB_OUTPUT"
+            fi
+          }
+          workflow='[.]github/workflows/ci[.]yml$'
+          check backend "^(backend/|scripts/|${workflow})"
+          check frontend "^(frontend/|${workflow})"
+          check code "^(backend/|frontend/|scripts/|Dockerfile$|[.]dockerignore$|[.]github/)"
+
+  # Dependency and secret scanning. High severity findings fail the run. The image is scanned in
+  # deploy.yml, after it is built.
+  security:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: pip-audit (Python dependencies)
+        run: |
+          python -m venv /tmp/audit-venv
+          /tmp/audit-venv/bin/pip install -q --upgrade pip
+          /tmp/audit-venv/bin/pip install -q ./backend pip-audit
+          /tmp/audit-venv/bin/pip-audit --local --progress-spinner off --skip-editable
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable
+      - name: yarn npm audit (frontend dependencies)
+        working-directory: frontend
+        run: yarn npm audit --all --recursive --severity high
+      - name: gitleaks (secrets in the repository history)
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    needs: [changes, security]
+    if: always() && !failure() && !cancelled() && needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      # The Google Drive adapter is tested against the real rclone (local backend standing in
+      # for Drive) and a fake rclone for Drive-only failures. CI never talks to Google.
+      - name: Install pinned rclone
+        run: sudo sh ../scripts/install-rclone.sh /usr/local/bin
+      - run: pytest -m "not integration"
+      - name: Detect Docker
+        id: docker
+        run: |
+          if docker info >/dev/null 2>&1; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
+      # The MySQL/PostgreSQL/MongoDB backup round trips skip themselves here (no client tools on PATH);
+      # they run in the `docker` job of deploy.yml, inside the application image. Firestore is covered by
+      # the unit tests with a fake Google REST service; CI never touches real Google Cloud.
+      - name: Integration tests (database drivers via Testcontainers)
+        if: steps.docker.outputs.available == 'true'
+        run: pytest -m integration
+
+  frontend:
+    needs: [changes, security]
+    if: always() && !failure() && !cancelled() && needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: yarn install --immutable
+      - run: yarn lint
+      - run: yarn typecheck
+      - run: yarn build

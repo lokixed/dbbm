@@ -1,9 +1,10 @@
+import Badge from "xedonium/Badge";
 import DatabaseIcon from "xedonium/icons/Database";
 import FirebaseIcon from "xedonium/icons/Firebase";
 import MongodbIcon from "xedonium/icons/Mongodb";
 import MysqlIcon from "xedonium/icons/MysqlLogo";
 import PostgresqlIcon from "xedonium/icons/Postgresql";
-import { sourceTypeName } from "@/lib/sourceType";
+import { isBetaSourceType, sourceTypeName } from "@/lib/sourceType";
 
 // xedonium ships the brand marks. Each is drawn white on a solid tile in the brand colour.
 const ICONS = {
@@ -23,6 +24,11 @@ export function SourceTypeIcon({ type, className = "h-5 w-5" }: { type: string |
       <Icon className="h-full w-full" />
     </span>
   );
+}
+
+/** A "Beta" badge for engines whose support is still in beta; nothing for the others. */
+export function SourceTypeBetaBadge({ type }: { type: string | null | undefined }) {
+  return isBetaSourceType(type) ? <Badge badgeContent="Beta" color="warning" size="sm" /> : null;
 }
 
 /** Icon followed by text (the type's name when no text is given). */
