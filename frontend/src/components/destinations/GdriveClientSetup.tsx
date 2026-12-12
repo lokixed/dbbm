@@ -43,6 +43,12 @@ export function GdriveClientSetup({ redirectUrl, open }: { redirectUrl: string |
               support and developer contact, then save.
             </p>
             <p>
+              Google refuses to publish the app without a home page and a privacy policy link. You can use{" "}
+              <code>https://lokixed.github.io/dbbm/</code> and <code>https://lokixed.github.io/dbbm/privacy.html</code>,
+              and add <code>lokixed.github.io</code> and your DBBM domain under <strong>Authorized domains</strong>.
+              Leave the logo empty: a logo makes Google require brand verification.
+            </p>
+            <p>
               Choose <strong>External</strong> as the audience (<strong>Internal</strong> only works for accounts of
               a Google Workspace organization).
             </p>

@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy policy - DBBM</title>
+  <meta name="description" content="Privacy policy of DBBM, the self-hosted database backup app, including how it uses Google Drive data.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script>
+    // Apply a saved light choice before the first paint, so the page does not flash dark.
+    try {
+      if (localStorage.getItem("dbbm-theme") === "light") {
+        document.documentElement.setAttribute("data-theme", "light");
+      }
+    } catch (e) {}
+  </script>
+  <style>
+    /* The same palette and type as index.html. */
+    :root {
+      color-scheme: dark;
+      --bg: #121212;
+      --surface: #1e1e1e;
+      --border: #424242;
+      --text: #ffffff;
+      --muted: #b0b0b0;
+      --soft: #e0e0e0;
+      --link: #7aa2ff;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #fafafa;
+      --surface: #ffffff;
+      --border: #e0e0e0;
+      --text: #212121;
+      --muted: #646464;
+      --soft: #424242;
+      --link: #1d3fb8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    a { color: var(--link); }
+    a:focus-visible, button:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 0 24px; }
+    header.top { border-bottom: 1px solid var(--border); }
+    header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 14px; padding-bottom: 14px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 18px; color: var(--text); text-decoration: none; }
+    nav a { margin-left: 16px; font-size: 15px; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    nav { display: flex; align-items: center; flex-wrap: wrap; }
+    .theme { margin-left: 16px; padding: 4px 12px; background: transparent; color: var(--text); border: 1px solid var(--border); font: inherit; font-size: 14px; cursor: pointer; }
+    .theme:hover { background: var(--surface); }
+    .hero { padding: 48px 0 24px; }
+    h1 { font-size: clamp(30px, 5vw, 40px); line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.02em; }
+    .lead { font-size: 18px; color: var(--soft); max-width: 100ch; margin: 0 0 8px; }
+    .updated { color: var(--muted); font-size: 15px; margin: 0; }
+    section { padding: 24px 0; border-top: 1px solid var(--border); }
+    section > * { max-width: 100ch; }
+    h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+    p { margin: 0 0 14px; }
+    ul { padding-left: 22px; margin: 0 0 14px; }
+    li { margin: 4px 0; }
+    code { font: 0.92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--surface); border: 1px solid var(--border); padding: 1px 5px; }
+    .note { background: var(--surface); border: 1px solid var(--border); padding: 10px 14px; margin: 0 0 16px; }
+    footer { border-top: 1px solid var(--border); padding: 24px 0 40px; color: var(--muted); font-size: 14px; }
+    footer a { margin-right: 14px; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <div class="wrap">
+      <a class="brand" href="./"><svg width="30" height="30" viewBox="16.5 16.5 87 87" aria-hidden="true" focusable="false"><rect x="30" y="30" width="60" height="60" fill="#1d3fb8" transform="rotate(45 60 60)"/><rect x="30" y="28" width="36" height="36" fill="#2563eb" transform="rotate(45 48 46)"/><rect x="58" y="60" width="32" height="32" fill="#e0f2fe" transform="rotate(45 74 76)"/></svg>DBBM</a>
+      <nav aria-label="Page">
+        <a href="./">Home</a>
+        <a href="https://github.com/lokixed/dbbm">GitHub</a>
+        <button type="button" class="theme" id="theme-toggle" aria-label="Switch theme">Light</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="hero">
+        <h1>Privacy policy</h1>
+        <p class="lead">DBBM is self-hosted software. You run it on your own server, and your data stays there and in the storage you connect it to. The DBBM project runs no service that receives your data.</p>
+        <p class="updated">Last updated: 12 December 2026</p>
+      </div>
+
+      <section aria-labelledby="who">
+        <h2 id="who">Who this covers</h2>
+        <p>This policy covers the DBBM application (the Docker image <code>ankityadavpurson/dbbm</code> and <code>ghcr.io/lokixed/dbbm</code>, built from <a href="https://github.com/lokixed/dbbm">github.com/lokixed/dbbm</a>) and this website. "You" is the person who installs and runs DBBM. "We" is the DBBM project.</p>
+        <p>Each installation is run by its owner, who controls its data. When DBBM connects to Google Drive, it does so with an OAuth client that the owner creates in their own Google Cloud project, and only for the owner's own install.</p>
+      </section>
+
+      <section aria-labelledby="google">
+        <h2 id="google">Google user data</h2>
+        <p>When you click <em>Connect Google Drive</em>, Google asks you to let DBBM access your Drive. DBBM asks only for Drive access, by default the <code>drive.file</code> scope, which lets it see only the files and folders it created itself. You can choose the wider <code>drive</code> scope in the destination settings; DBBM uses it in the same way.</p>
+        <p><strong>What DBBM accesses:</strong></p>
+        <ul>
+          <li>The backup files and folders it creates in the Drive folder you choose.</li>
+          <li>Your Drive's free and total storage space, to warn you before a backup does not fit.</li>
+          <li>An OAuth access token and refresh token from Google.</li>
+        </ul>
+        <p><strong>How DBBM uses it:</strong> only to upload your backups, list them, check their size and MD5 checksum, download one when you restore it, and delete them when your retention settings say so. It does not read, change or delete other files in your Drive.</p>
+        <p><strong>Where it is stored:</strong> the OAuth tokens and your OAuth client secret are stored encrypted in DBBM's database on your server, with a master key that only you hold. They are never shown in the web UI, returned by its API or written to logs. The exchange of Google's authorization code for a token happens directly between your server and Google.</p>
+        <p><strong>Sharing:</strong> DBBM does not send Google user data to the DBBM project or to anyone else, does not sell it, and does not use it for advertising or to train AI models. Your data goes only between your server and Google.</p>
+        <p class="note">DBBM's use and transfer of information received from Google APIs adheres to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
+        <p><strong>Removing access:</strong> remove DBBM in your <a href="https://myaccount.google.com/connections">Google account's third-party connections</a> at any time. To remove the stored tokens as well, delete the destination in DBBM (possible once it holds no recorded backups), or delete DBBM's data folder. Backup files already in your Drive stay there until you delete them.</p>
+      </section>
+
+      <section aria-labelledby="app">
+        <h2 id="app">Other data the app handles</h2>
+        <p>DBBM stores, on your server only: the admin account (with a hashed password), connection details and credentials for your databases and notification channels (encrypted), backup files, run logs and an audit log. It sends data only to the services you configure: your databases, Google Drive, Google Cloud for Firestore backups, and the Slack, email, webhook or heartbeat targets you set up for alerts.</p>
+        <p>DBBM has no telemetry, analytics or update checks. It does not contact the DBBM project.</p>
+      </section>
+
+      <section aria-labelledby="site">
+        <h2 id="site">This website</h2>
+        <p>This website is hosted on GitHub Pages. It sets no cookies and uses no analytics. It saves your light or dark theme choice in your browser's local storage, and the home page asks GitHub's API for the latest release number. GitHub may log your IP address when it serves these pages; see the <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</p>
+      </section>
+
+      <section aria-labelledby="changes">
+        <h2 id="changes">Changes and contact</h2>
+        <p>If this policy changes, the new version is published on this page with a new date. Its history is in the <a href="https://github.com/lokixed/dbbm/commits/main/site/privacy.html">repository</a>.</p>
+        <p>Questions: open an issue at <a href="https://github.com/lokixed/dbbm/issues">github.com/lokixed/dbbm/issues</a>.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <p>
+        <a href="./">Home</a>
+        <a href="https://github.com/lokixed/dbbm">GitHub</a>
+        <a href="https://github.com/lokixed/dbbm/issues">Issues</a>
+        <a href="https://github.com/lokixed/dbbm/blob/main/LICENSE">MIT license</a>
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Theme toggle, shared with the home page through the same storage key.
+      var root = document.documentElement;
+      var toggle = document.getElementById("theme-toggle");
+      function showLabel() {
+        var light = root.getAttribute("data-theme") === "light";
+        toggle.textContent = light ? "Dark" : "Light";
+        toggle.setAttribute("aria-label", light ? "Switch to the dark theme" : "Switch to the light theme");
+      }
+      showLabel();
+      toggle.addEventListener("click", function () {
+        var next = root.getAttribute("data-theme") === "light" ? "dark" : "light";
+        if (next === "light") {
+          root.setAttribute("data-theme", "light");
+        } else {
+          root.removeAttribute("data-theme");
+        }
+        showLabel();
+        try {
+          localStorage.setItem("dbbm-theme", next);
+        } catch (e) {}
+      });
+    })();
+  </script>
+</body>
+</html>
