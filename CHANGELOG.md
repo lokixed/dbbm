@@ -4,6 +4,11 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [semver]
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-12
+
+### Changed
+- update documentation for stable release and CI workflows
+
 ## [1.0.0] - 2026-12-12
 
 ### Added
