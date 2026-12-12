@@ -4,6 +4,8 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [semver]
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-12
+
 ### Added
 - **Connect Google Drive** in the destination form: sign in to Google in a new tab instead of running
   `rclone authorize` and pasting a token. It needs DBBM on https and your own OAuth client of type
