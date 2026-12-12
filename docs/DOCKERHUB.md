@@ -14,7 +14,7 @@ Source code, full documentation and issues: <https://github.com/lokixed/dbbm>. L
 
 | Tag | What it is |
 |---|---|
-| `X.Y.Z` (for example `1.0.0-rc.1`) | One release. Pin one of these in production |
+| `X.Y.Z` (for example `1.0.0`) | One release. Pin one of these in production |
 | `X.Y` | The newest patch of that minor version |
 | `latest` | The newest image built from `main` that passed CI. It moves on every publish, so pin an `X.Y.Z` tag in production |
 | `edge` | The same image as `latest`, kept as an explicit name for "newest build" |
@@ -30,7 +30,7 @@ Create a `docker-compose.yml`:
 ```yaml
 services:
   dbbm:
-    image: ankityadavpurson/dbbm:1.0.0-rc.1
+    image: ankityadavpurson/dbbm:1.0.0
     restart: unless-stopped
     # Match your host user so the bind mounts are readable and writable.
     user: "1000:1000"

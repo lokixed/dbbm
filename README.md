@@ -2,7 +2,7 @@
 
 Self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore (beta) to a local volume and Google Drive, with a web UI.
 
-> **Status: 1.0.0 release candidate.** Backups of MySQL, PostgreSQL, MongoDB and Firestore (beta) to local and Google Drive destinations, schedules, retention, notifications, a backups browser with download and restore, age encryption, an audit log and admin tools. See [CHANGELOG.md](CHANGELOG.md) for what is left before 1.0, and [docs/DESIGN.md](docs/DESIGN.md) for the design.
+> **Status: stable, since 1.0.0.** Backups of MySQL, PostgreSQL, MongoDB and Firestore (beta) to local and Google Drive destinations, schedules, retention, notifications, a backups browser with download and restore, age encryption, an audit log and admin tools. See [CHANGELOG.md](CHANGELOG.md) for what changed in each version, and [docs/DESIGN.md](docs/DESIGN.md) for the design.
 
 ## Quick start
 

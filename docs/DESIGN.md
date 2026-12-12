@@ -102,7 +102,7 @@ Run uvicorn with **one worker**. The scheduler, run queue and lock table live in
 | API client | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) |
 | Tests | pytest (with pytest-timeout), Testcontainers (MySQL, Postgres, Mongo), Playwright for UI smoke tests |
 | Lint / format | Ruff, mypy, ESLint, Prettier |
-| CI | GitHub Actions, two workflows. `ci.yml`: lint, tests and dependency and secret scans on pull requests. `deploy.yml`: a merge to `main` builds, tests and scans the image, then calculates the version from Conventional Commits (`scripts/release.py`) and publishes to Docker Hub and GHCR |
+| CI | GitHub Actions, two workflows that check and publish. `ci.yml`: lint, tests and dependency and secret scans on pull requests. `deploy.yml`: a merge to `main` builds, tests and scans the image, then calculates the version from Conventional Commits (`scripts/release.py`) and publishes to Docker Hub and GHCR. A third, `update-server.yml`, only updates the maintainer's own server after a release |
 
 ---
 
