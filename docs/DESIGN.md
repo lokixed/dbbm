@@ -102,7 +102,7 @@ Run uvicorn with **one worker**. The scheduler, run queue and lock table live in
 | API client | Generated from FastAPI's OpenAPI schema (`openapi-typescript`) |
 | Tests | pytest (with pytest-timeout), Testcontainers (MySQL, Postgres, Mongo), Playwright for UI smoke tests |
 | Lint / format | Ruff, mypy, ESLint, Prettier |
-| CI | GitHub Actions, one workflow: pull requests run lint, tests and dependency and secret scans; a merge to `main` builds, tests and scans the image, then calculates the version from Conventional Commits (`scripts/release.py`) and publishes to Docker Hub and GHCR |
+| CI | GitHub Actions, two workflows. `ci.yml`: lint, tests and dependency and secret scans on pull requests. `deploy.yml`: a merge to `main` builds, tests and scans the image, then calculates the version from Conventional Commits (`scripts/release.py`) and publishes to Docker Hub and GHCR |
 
 ---
 
@@ -164,7 +164,7 @@ All primary keys are UUIDs. Timestamps are stored in UTC.
 |---|---|---|
 | id | uuid | |
 | name | text | unique, display name |
-| type | enum | `mysql`, `postgres`, `mongo`, `firestore` |
+| type | enum | `mysql`, `postgres`, `mongo`, `firestore` (beta) |
 | config | json | non-secret fields: host, port, database list, project ID, options |
 | secrets_enc | blob | encrypted: passwords, connection URIs, service-account JSON |
 | last_test_at / last_test_ok | datetime / bool | result of the last "Test connection" |
@@ -225,7 +225,7 @@ All primary keys are UUIDs. Timestamps are stored in UTC.
 
 ### `notification_channels`, `audit_log`
 - `notification_channels`: type (`slack`, `email`, `webhook`), config, encrypted secrets, enabled.
-- `audit_log`: timestamp, user, action, object type and ID, details. Used for logins, config changes, restores, deletions.
+- `audit_log`: timestamp, user, action, object type and ID, details. Used for logins, config changes, restores, deletions. A failed login stores the username only when that account exists (otherwise `unknown_user: true`), because people type their password into the username field.
 
 ---
 
@@ -299,7 +299,7 @@ Supabase the data lives in `postgres`, so select it explicitly.
 - Restore: `gunzip -c file | mysql ...` into a target chosen by the user.
 
 ### 8.2 PostgreSQL
-- Tool: `pg_dump` (custom format) plus `pg_dumpall --globals-only` for roles and tablespaces.
+- Tool: `pg_dump` (custom format) plus `pg_dumpall --globals-only` for roles and tablespaces. The globals file contains the roles' password hashes, which a restore of the roles needs; encrypt these backups.
 - Typical command:
   ```
   pg_dump -Fc -h HOST -p PORT -U USER -d DB -f out.dump
@@ -324,6 +324,8 @@ Supabase the data lives in `postgres`, so select it explicitly.
 - Pass the URI via a config file or environment, not process arguments, so it doesn't appear in `ps`.
 
 ### 8.4 Firebase Firestore
+Status: **beta**. The UI marks it with a badge (`BETA_SOURCE_TYPES` in `frontend/src/lib/sourceType.ts`) until a backup and a restore have been checked against a real project.
+
 Firestore can't be dumped over a connection. The driver calls Google's REST APIs over HTTPS with
 `httpx`; no Google command-line tool is installed. The flow is:
 
@@ -465,7 +467,8 @@ Rules:
 - Secrets are redacted from logs, error messages and API responses (the API never returns stored passwords or tokens).
 - Every response carries a strict Content-Security-Policy, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `nosniff`; HSTS when `COOKIE_SECURE=true`; `Cache-Control: no-store` on `/api`. `/api/docs` is off unless `ENABLE_DOCS=true`.
 - The admin can change their password (all other sessions are signed out). A lost password is reset from the host with `python -m app.cli reset-password`.
-- Backup downloads use a one-use signed link (60 seconds) so a browser or proxy can fetch large files with a plain GET.
+- Backup downloads use a one-use signed link (60 seconds) so a browser or proxy can fetch large files with a plain GET. The link's token is masked in the access log.
+- `app.db` and its `-wal` and `-shm` files are `0600`. This is applied at every start, so it also fixes files from older versions; where the file system refuses, the app logs a warning and carries on.
 
 ### Credentials at rest
 - Source passwords, Drive tokens, service-account JSON and notification secrets are encrypted before they go in SQLite.
@@ -675,7 +678,7 @@ A backup tool is only trustworthy if **restores are tested** - treat the restore
 | 6 | Scheduler, retention, notifications, interrupted-run recovery | Runs unattended |
 | 7 | Backups browser, download, restore wizard | Full round trip tested |
 | 8 | Backup encryption (age) | Encrypted backups restore with the private key |
-| 9 | Hardening: audit log, key rotation, security headers, scans in CI, docs, release image | Production-ready 1.0 (see docs/TODO.md for the open acceptance checks) |
+| 9 | Hardening: audit log, key rotation, security headers, scans in CI, docs, release image | Production-ready 1.0 |
 
 Milestones 1–3 produce something usable quickly; 4 and 5 hold the harder integrations.
 

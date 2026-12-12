@@ -29,37 +29,38 @@ cd frontend && yarn lint && yarn typecheck && yarn build
 - Ask before adding a dependency that is not in DESIGN.md.
 - Update the docs in the same change as the behavior they describe.
 
-## What CI/CD runs
+## What CI runs
 
-Work on a branch (for example `dev`) and open a pull request into `main`. One workflow,
-`.github/workflows/ci-cd.yml` ("CI/CD"), checks the pull request, then builds and deploys after the
-merge:
+Work on a branch (for example `dev`) and open a pull request into `main`. There are two workflows:
 
-```
-pull request:  changes -> security -> backend + frontend
-push to main:  changes -> docker -> release -> pages + hub
-```
+| Workflow | Runs on | Jobs |
+|---|---|---|
+| `.github/workflows/ci.yml` ("CI") | pull requests | changes -> security -> backend + frontend |
+| `.github/workflows/deploy.yml` ("Build and deploy") | a merge (push) to `main` | changes -> docker -> release -> pages + hub |
 
 The checks run when the pull request is opened and again on every commit pushed to it. They do not
 run again on the merge, so do not push straight to `main`: that skips them. The image is built,
 tested and scanned only after the merge; if that fails, nothing is published.
 
-The first job (`changes`) lists the files a push or pull request touched. The checks and the image
-build run only when their files changed and are skipped otherwise. Release, pages and hub run on
-every push to `main`, whatever changed. A failure stops every stage after it.
+In each workflow the `changes` job lists the changed files. The checks and the image build run only
+when their files changed and are skipped otherwise. Release, pages and hub run on every push to
+`main`, whatever changed. A failure stops every stage after it.
 
-| Changed files | On the pull request | After the merge |
+| Changed files | CI, on the pull request | Build and deploy, after the merge |
 |---|---|---|
 | `backend/`, `scripts/` | security checks, backend tests | image build and tests, then publish |
 | `frontend/` | security checks, frontend checks | image build and tests, then publish |
 | `Dockerfile`, `.dockerignore` | security checks | image build and tests, then publish |
+| `.github/workflows/ci.yml` | all checks | publish only |
+| `.github/workflows/deploy.yml` | security checks | image build and tests, then publish |
 | anything else (`site/`, `docs/`, `README.md`, ...) | nothing | publish only |
-| `.github/workflows/ci-cd.yml` | all checks | image build and tests, then publish |
 
 "Publish" is release (image tags and, when the commits call for it, a new version), the GitHub Pages
-deploy and the Docker Hub description. A manual run does everything, checks included (it publishes
-only on `main`).
-A failed GitHub Pages deploy or Docker Hub description update fails the run.
+deploy and the Docker Hub description. A failed GitHub Pages deploy or Docker Hub description update
+fails the run.
+
+Both can be started by hand from the Actions tab and then skip nothing. A manual "Build and deploy"
+publishes only on `main`, and does not run the CI checks first.
 
 ## Commit messages
 
@@ -75,7 +76,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org): `feat: ...`, `f
 ## Releases
 
 Releases are automatic and nobody types a version number. When the image build and tests pass on `main`, the
-`release` job in `.github/workflows/ci-cd.yml` publishes the image to Docker Hub and GHCR.
+`release` job in `.github/workflows/deploy.yml` publishes the image to Docker Hub and GHCR.
 
 - Every green push that changes the image updates the `latest`, `edge` and `sha-<commit>` tags.
 - It then calculates the next version with `scripts/release.py`: the latest stable `vX.Y.Z` tag plus
@@ -88,8 +89,8 @@ Releases are automatic and nobody types a version number. When the image build a
   tags it and creates the GitHub release.
 - The job refuses instead of guessing: a malformed version, a tag that already exists, or a version
   that is not greater than the latest one stops the run with an error.
-- **The first stable release is manual.** No stable tag exists yet, so run the CI/CD workflow from the
-  Actions tab on `main` with `version` set (for example `1.0.0`). From then on it is automatic. The
+- **The first stable release is manual.** No stable tag exists yet, so run the "Build and deploy" workflow
+  from the Actions tab on `main` with `version` set (for example `1.0.0`). From then on it is automatic. The
   same form can force a `bump` (major, minor or patch) instead of reading the commit log.
 - The release commit is pushed to `main` by the workflow, so run `git pull --rebase` before you
   push. If main moved while a run was in progress, that run skips the release and the newer run

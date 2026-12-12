@@ -140,7 +140,8 @@ It asks for the new password twice, signs every session out and writes an audit 
 - Add a notification channel and select it on every job; use **Send test**.
 - Give important jobs a heartbeat URL so a stopped service alerts you.
 - The **Audit log** page shows sign-ins, changes, downloads and restores. Entries are kept for the
-  period in Settings (default 365 days).
+  period in Settings (default 365 days). A failed sign-in with a name that is not an account shows
+  "-" as the user; use the IP address to trace it.
 - `GET /healthz` for uptime monitors. It includes the version and the scheduler state.
 - Watch the **Dashboard** for failed and overdue jobs and for low disk space.
 

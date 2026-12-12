@@ -9,7 +9,7 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [semver]
   `rclone authorize` and pasting a token. It needs DBBM on https and your own OAuth client of type
   *Web application* with `https://<your DBBM address>/api/oauth/google/callback` as a redirect URI.
   Pasting a token still works, also for installs without https.
-- The version is calculated from Conventional Commits when the CI/CD run passes on `main`: a breaking change is
+- The version is calculated from Conventional Commits after a merge to `main`: a breaking change is
   a major, `feat` a minor, anything else a patch. The release job writes it into
   `backend/app/version.py`, `backend/pyproject.toml` and `frontend/package.json`, rotates this
   changelog, tags `vX.Y.Z` and publishes the image and the GitHub release.
@@ -19,13 +19,28 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [semver]
   that version's release notes on GitHub.
 - The in-app About page is now the Docs page at `/docs`; `/about` redirects to it. The sign-in and
   setup pages end with a footer line inside the card: a Docs link on the left, `DBBM vX.Y.Z` on the right.
-- A landing page for the image (`site/`), published to GitHub Pages by the CI/CD workflow.
+- A landing page for the image (`site/`), published to GitHub Pages by the deploy workflow.
+- Two workflows: CI checks pull requests; "Build and deploy" builds, tests and publishes the image after a
+  merge to `main`.
 - CI runs only the jobs whose files changed (backend, frontend, image, site, Docker Hub page), and
   only changes to what goes into the image publish a release.
 
+### Changed
+- Firestore support is marked as **beta** in the UI and the docs until it has been checked against a real
+  project. Existing sources and jobs keep working.
+
+### Security
+- A failed sign-in no longer stores the typed username in the audit log unless that account exists, so a
+  password typed into the username field is not kept. Entries written before this change are not altered.
+- `app.db` and its `-wal` and `-shm` files are readable by their owner only (`0600`); existing files are
+  fixed at the next start.
+- The token of a one-use download link is masked in the access log.
+- `.dockerignore` keeps `.env`, key, database and log files out of a locally built image from every folder,
+  not only the top one.
+
 ## [1.0.0-rc.1]
 
-First release candidate. Not yet declared 1.0: the manual acceptance checks in `docs/TODO.md`
+First release candidate. Not yet declared 1.0: the manual acceptance checks
 (Firestore restore on a real project, master key rotation and disaster recovery drills, the
 failure-injection suite, CI release run) are still open.
 

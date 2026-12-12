@@ -3,7 +3,7 @@
 Self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore to a
 local volume and Google Drive, with a web UI. The full design is in docs/DESIGN.md.
 It is the source of truth: follow it, and if you must deviate, say so and explain why.
-Remaining work is tracked in docs/TODO.md. Docs rules are in docs/CLAUDE.md.
+Docs rules are in docs/CLAUDE.md.
 
 ## Stack
 - Backend: Python 3.12, FastAPI, SQLModel, Alembic, SQLite (WAL), APScheduler

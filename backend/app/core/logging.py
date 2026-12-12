@@ -35,6 +35,8 @@ _ACCESS_TOKEN = re.compile(r"\bya29\.[\w.-]+")
 _REFRESH_TOKEN = re.compile(r"\b1//0[\w-]{10,}")
 # OAuth authorization codes in callback URLs (uvicorn access log of /api/oauth/google/callback).
 _OAUTH_CODE = re.compile(r"([?&]code=)[^\s&\"'#]+")
+# One-use signed links of GET /api/backups/download/<token>.
+_DOWNLOAD_TOKEN = re.compile(r"(/api/backups/download/)[^\s?\"'#]+")
 _SLACK_HOOK = re.compile(r"(?i)(hooks\.slack\.com/services/)[^\s\"'<>]+")
 _SMTP_AUTH = re.compile(r"(?i)\b(AUTH\s+(?:PLAIN|LOGIN|CRAM-MD5|XOAUTH2))\s+[^\s\"'\\]+")
 _SIGNATURE = re.compile(r"(?i)\b(x-signature-256\"?\s*[:=]\s*\"?)[^\s,;\"'}]+")
@@ -114,6 +116,7 @@ def redact(text: str, secrets: Iterable[str] = ()) -> str:
     text = SECRET_REGISTRY.apply(text)
     text = _SLACK_HOOK.sub(lambda m: m.group(1) + REDACTED, text)
     text = _OAUTH_CODE.sub(lambda m: m.group(1) + REDACTED, text)
+    text = _DOWNLOAD_TOKEN.sub(lambda m: m.group(1) + REDACTED, text)
     text = _SMTP_AUTH.sub(lambda m: f"{m.group(1)} {REDACTED}", text)
     text = _SIGNATURE.sub(lambda m: m.group(1) + REDACTED, text)
     text = _PEM_BLOCK.sub(REDACTED, text)

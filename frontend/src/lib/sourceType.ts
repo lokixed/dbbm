@@ -7,6 +7,13 @@ export const SOURCE_TYPE_NAME: Record<SourceType, string> = {
   firestore: "Firebase Firestore",
 };
 
+/** Engines whose support is still in beta: marked with a badge in the UI. */
+const BETA_SOURCE_TYPES: ReadonlySet<string> = new Set<SourceType>(["firestore"]);
+
+export function isBetaSourceType(type: string | null | undefined): boolean {
+  return !!type && BETA_SOURCE_TYPES.has(type);
+}
+
 export function sourceTypeName(type: string | null | undefined): string {
   return (type && SOURCE_TYPE_NAME[type as SourceType]) || "Database";
 }

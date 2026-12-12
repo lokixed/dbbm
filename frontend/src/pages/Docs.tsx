@@ -45,7 +45,7 @@ const SECTIONS: { id: string; label: string; body: string }[] = [
     label: "Features",
     body: `## Features
 
-- **Four database engines.** MySQL, PostgreSQL, MongoDB and Firebase Firestore, with per-database selection and connection tests.
+- **Four database engines.** MySQL, PostgreSQL, MongoDB and Firebase Firestore (beta), with per-database selection and connection tests.
 - **Two places for every backup.** A local volume and Google Drive (through rclone). Each artifact is verified with SHA-256 and written next to a \`.manifest.json\`.
 - **Schedules and retention.** Cron-style schedules with catch-up of missed runs, plus keep-last and keep-days retention per destination.
 - **Restore wizard.** Restore a copy into a registered source, choose a new or existing database, restore only some tables or collections, and watch a live log.
@@ -59,7 +59,7 @@ const SECTIONS: { id: string; label: string; body: string }[] = [
 | MySQL | \`.sql.gz\` |
 | PostgreSQL | \`.dump\` (always compressed) |
 | MongoDB | \`.archive.gz\` |
-| Firestore | \`.tar.gz\` |
+| Firestore (beta) | \`.tar.gz\` |
 
 Files are mode 0600, never overwritten, and stored under \`<destination>/<job>/<YYYY>/<MM>/\`. A run is \`success\` when every database reached every destination and was verified, \`partial\` when some did, and \`failed\` when none did. A second run of the same job cannot start while one is active.`,
   },
@@ -202,8 +202,9 @@ Open **Backups**, click the restore button on a copy and follow the wizard: choo
 
 - MongoDB and PostgreSQL per-database backups can restore only some collections or tables.
 - Downloads use a one-use link that expires after 60 seconds.
+- Firestore support is in beta: do a test restore before you rely on these backups.
 - Firestore imports go into the target source's own database, overwrite documents with the same ID and never delete documents.
-- The PostgreSQL roles file is not restored: download it and apply it with \`psql\`.
+- The PostgreSQL roles file is not restored: download it and apply it with \`psql\`. It contains the roles' password hashes, so encrypt jobs that include it.
 
 ### Restore user privileges
 
@@ -249,7 +250,7 @@ Rotating keys: add the new public key, add it to the jobs, then remove the old o
 
 ### What it protects against
 
-- **Stolen database file.** Source, destination and channel credentials are encrypted (Fernet) with a key derived from the master key, which is never stored in the database.
+- **Stolen database file.** Source, destination and channel credentials are encrypted (Fernet) with a key derived from the master key, which is never stored in the database. The database file is readable by its owner only.
 - **Stolen backups or a leaked Drive account.** Optional age encryption. Losing the private key makes backups unrecoverable.
 - **Web attacks on the UI.** Same-site HttpOnly session cookie, CSRF tokens on every state-changing request, login rate limiting with lockout, a strict Content-Security-Policy, X-Frame-Options DENY, nosniff and HSTS behind HTTPS.
 - **Command injection.** Tools run with argument lists, never a shell. Credentials go through private 0600 files or the child's environment, never the command line.
@@ -375,7 +376,7 @@ docker compose exec dbbm python -m app.cli reset-password admin
 
 - Add a notification channel, select it on every job and use Send test.
 - Give important jobs a heartbeat URL so a stopped service alerts you.
-- The Audit log keeps entries for the period in Settings (default 365 days).
+- The Audit log keeps entries for the period in Settings (default 365 days). A failed sign-in with a name that is not an account shows "-" as the user.
 - Watch the Dashboard for failed and overdue jobs and low disk space.
 - Estimate disk as average backup size x runs kept x copies, plus headroom for one extra dump and temporary files in \`/data/work\`.`,
   },
@@ -407,7 +408,7 @@ const INTRO = `# DBBM
 
 **Database Backup & Management**
 
-A self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore to a local volume and Google Drive, with a web UI. One image, one process, SQLite for its own metadata.`;
+A self-hosted Docker app that backs up MySQL, PostgreSQL, MongoDB and Firestore (beta) to a local volume and Google Drive, with a web UI. One image, one process, SQLite for its own metadata.`;
 
 const FOOTER =
   "DBBM - Database Backup & Management. This page is public and shows no data from your instance.";

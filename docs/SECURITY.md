@@ -4,6 +4,7 @@
 
 - **Stolen database file (`app.db`):** source, destination and channel credentials are encrypted
   (Fernet) with a key derived from the master key. The master key is never stored in the database.
+  The database files are readable by their owner only (`0600`).
 - **Stolen backups or a leaked Drive account:** optional age encryption. The server only holds
   public keys; losing the private key makes backups unrecoverable.
 - **Web attacks on the UI:** same-site session cookie (`HttpOnly`, `Secure` behind HTTPS), CSRF
@@ -13,7 +14,8 @@
 - **Command injection:** tools run with argument lists, never a shell. Credentials go through
   private `0600` files or the child's environment, never the command line.
 - **Secret leaks:** secrets are write-only in the API and scrubbed from logs, audit entries,
-  manifests and notification payloads. Notification targets on loopback or link-local addresses
+  manifests and notification payloads. A failed sign-in is audited without the typed username unless
+  that account exists, and download links are masked in the log. Notification targets on loopback or link-local addresses
   (including cloud metadata) are always refused.
 - **Path escapes:** destination paths are checked and symlinks that leave the backup directory are
   rejected.
@@ -41,7 +43,8 @@
 - **Plain HTTP:** without a reverse proxy, passwords and cookies cross the network in clear text.
   Put HTTPS in front, or restrict the published port with a firewall.
 - **Unencrypted backups on shared storage:** local and Drive copies are as private as the volume
-  or account that holds them unless you turn on age encryption.
+  or account that holds them unless you turn on age encryption. The optional PostgreSQL globals file
+  also contains the roles' password hashes.
 - **Denial of service:** there is login rate limiting, but no general request limit. Do not expose
   the UI to the internet without a proxy that adds one.
 

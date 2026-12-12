@@ -1,16 +1,13 @@
-name: CI/CD
+name: Build and deploy
 
-# Checks run on the pull request; the build and the deploy run after the merge (a push to main):
-#   pull request:  changes -> security -> backend + frontend
-#   push to main:  changes -> docker -> release -> pages + hub
-#   manual run:    everything, in that order (release, pages and hub only on main)
-# The checks and the image are skipped when none of their files changed; release, pages and hub run
-# on every push to main. A failure stops every later stage. A commit pushed straight to main skips
-# the checks, so change main through pull requests only.
+# Runs after a merge (a push to main):
+#   changes -> docker -> release -> pages + hub
+# The docker job is skipped when no image file changed; release, pages and hub run on every push. A
+# failure stops every later stage. The tests and scans of the code ran on the pull request (ci.yml)
+# and are not repeated here. A manual run on another branch only builds and tests the image.
 on:
   push:
     branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
       version:
@@ -23,26 +20,18 @@ on:
         options: [auto, major, minor, patch]
         default: auto
 
-# Read-only by default; the release job asks for more.
+# Read-only by default; the jobs that publish ask for more.
 permissions:
   contents: read
-  pull-requests: read
 
 jobs:
-  # Decides which jobs below are needed, from the files this push or pull request changed. A job
-  # whose files did not change is skipped, so a change to the landing page does not run the backend
-  # tests or rebuild the image. A manual run, a new branch or an unknown base runs everything.
+  # Decides whether the image must be built and tested, from the files this push changed. A manual
+  # run or an unknown base (a force push) always does.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      backend: ${{ steps.filter.outputs.backend }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      code: ${{ steps.filter.outputs.code }}
       image: ${{ steps.filter.outputs.image }}
-      publish: ${{ steps.filter.outputs.publish }}
-      site: ${{ steps.filter.outputs.site }}
-      hub: ${{ steps.filter.outputs.hub }}
       today: ${{ steps.today.outputs.date }}
     steps:
       - uses: actions/checkout@v7
@@ -53,17 +42,12 @@ jobs:
         run: echo "date=$(date -u +%F)" >> "$GITHUB_OUTPUT"
       - id: filter
         env:
-          EVENT: ${{ github.event_name }}
-          PUSH_BEFORE: ${{ github.event.before }}
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          BASE: ${{ github.event.before }}
         run: |
-          base=""
-          if [ "$EVENT" = pull_request ]; then base="$PR_BASE"; fi
-          if [ "$EVENT" = push ]; then base="$PUSH_BEFORE"; fi
-          if [ -z "$base" ] || ! git cat-file -e "${base}^{commit}" 2> /dev/null; then
+          if [ -z "$BASE" ] || ! git cat-file -e "${BASE}^{commit}" 2> /dev/null; then
             files="ALL"
           else
-            files="$(git diff --name-only "$base" "$GITHUB_SHA")"
+            files="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
           fi
           echo "Changed files: $files"
           check() {
@@ -73,109 +57,12 @@ jobs:
               echo "$1=false" >> "$GITHUB_OUTPUT"
             fi
           }
-          workflow='[.]github/workflows/ci-cd[.]yml$'
-          check backend "^(backend/|scripts/|${workflow})"
-          check frontend "^(frontend/|${workflow})"
-          check code "^(backend/|frontend/|scripts/|Dockerfile$|[.]dockerignore$|[.]github/)"
-          check image "^(backend/|frontend/|scripts/|Dockerfile$|[.]dockerignore$|${workflow})"
-          # Publishing stages run on any change at all (any changed file matches ".").
-          check publish "."
-          check site "."
-          check hub "."
+          check image "^(backend/|frontend/|scripts/|Dockerfile$|[.]dockerignore$|[.]github/workflows/deploy[.]yml$)"
 
-  # Pull requests and manual runs only: a merge does not repeat the checks.
-  backend:
-    needs: [changes, security]
-    if: always() && !failure() && !cancelled() && github.event_name != 'push' && needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-          cache: pip
-          cache-dependency-path: backend/pyproject.toml
-      - run: pip install -e ".[dev]"
-      - run: ruff check .
-      - run: ruff format --check .
-      - run: mypy
-      # The Google Drive adapter is tested against the real rclone (local backend standing in
-      # for Drive) and a fake rclone for Drive-only failures. CI never talks to Google.
-      - name: Install pinned rclone
-        run: sudo sh ../scripts/install-rclone.sh /usr/local/bin
-      - run: pytest -m "not integration"
-      - name: Detect Docker
-        id: docker
-        run: |
-          if docker info >/dev/null 2>&1; then echo "available=true" >> "$GITHUB_OUTPUT"; else echo "available=false" >> "$GITHUB_OUTPUT"; fi
-      # The MySQL/PostgreSQL/MongoDB backup round trips skip themselves here (no client tools on PATH);
-      # they run in the `docker` job below, inside the application image. Firestore is covered by
-      # the unit tests with a fake Google REST service; CI never touches real Google Cloud.
-      - name: Integration tests (database drivers via Testcontainers)
-        if: steps.docker.outputs.available == 'true'
-        run: pytest -m integration
-
-  # Pull requests and manual runs only, like backend.
-  frontend:
-    needs: [changes, security]
-    if: always() && !failure() && !cancelled() && github.event_name != 'push' && needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: corepack enable
-      - run: yarn install --immutable
-      - run: yarn lint
-      - run: yarn typecheck
-      - run: yarn build
-
-  # Dependency and secret scanning, on pull requests and manual runs. High severity findings fail the
-  # run. The image is scanned in the docker job.
-  security:
-    needs: changes
-    if: github.event_name != 'push' && needs.changes.outputs.code == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-      - name: pip-audit (Python dependencies)
-        run: |
-          python -m venv /tmp/audit-venv
-          /tmp/audit-venv/bin/pip install -q --upgrade pip
-          /tmp/audit-venv/bin/pip install -q ./backend pip-audit
-          /tmp/audit-venv/bin/pip-audit --local --progress-spinner off --skip-editable
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: corepack enable
-      - name: yarn npm audit (frontend dependencies)
-        working-directory: frontend
-        run: yarn npm audit --all --recursive --severity high
-      - name: gitleaks (secrets in the repository history)
-        uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # Builds, tests and scans the image after the merge. A failure here stops the publish.
+  # Builds, tests and scans the image. A failure here stops the publish.
   docker:
-    needs: [changes, backend, frontend]
-    # Skipped needs are fine (the checks do not run on a push); a failed one is not.
-    if: always() && !failure() && !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.image == 'true'
+    needs: changes
+    if: needs.changes.outputs.image == 'true'
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -234,8 +121,8 @@ jobs:
           ignore-unfixed: true
           exit-code: "1"
 
-  # Publishes the image once every job above has passed. Pushes to main only (and a manual run on
-  # main); pull requests never publish.
+  # Publishes the image once the docker job has passed, or was skipped because no image file changed.
+  # On main only.
   #
   # Every green push updates the `edge` and `sha-<commit>` tags. The version is calculated, never
   # typed: scripts/release.py reads the Conventional Commits made since the latest stable vX.Y.Z tag
@@ -255,7 +142,7 @@ jobs:
     needs: [changes, docker]
     # On any push to main, whatever changed. When no commit since the last tag calls for a version,
     # only the latest, edge and sha tags are updated.
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.publish == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    if: always() && !failure() && !cancelled() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -462,8 +349,8 @@ jobs:
   # The landing page in site/ on GitHub Pages, https://lokixed.github.io/dbbm/. A repository admin
   # switches it on once (Settings > Pages > Source: "GitHub Actions"). A failed deploy fails the run.
   pages:
-    needs: [changes, release]
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.site == 'true' && github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: release
+    if: always() && !failure() && !cancelled() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
@@ -524,8 +411,8 @@ jobs:
   # The Docker Hub page: runs on any push to main and on a manual run. Like the release job, it needs the Docker Hub
   # variable and secret. A failed update fails the run.
   hub:
-    needs: [changes, release]
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.hub == 'true' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    needs: release
+    if: always() && !failure() && !cancelled() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

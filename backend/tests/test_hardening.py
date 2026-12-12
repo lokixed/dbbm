@@ -12,6 +12,7 @@ from app.cli import main as cli_main
 from app.core.config import get_settings
 from app.core.crypto import decrypt_with
 from app.core.db import get_engine
+from app.core.logging import redact
 from app.models import AuditLog, Source, User
 from app.models.base import utcnow
 from app.services import admin_tools as tools
@@ -33,6 +34,28 @@ def test_security_headers_on_api_and_health(client: TestClient) -> None:
         assert headers["referrer-policy"] == "no-referrer"
         assert "frame-ancestors 'none'" in headers["content-security-policy"]
     assert client.get("/api/auth/status").headers["cache-control"] == "no-store"
+
+
+def test_database_files_are_private(client: TestClient) -> None:
+    assert client.get("/healthz").status_code == 200
+    files = list(get_settings().data_dir.glob("app.db*"))
+    assert get_settings().db_path in files
+    assert {oct(f.stat().st_mode & 0o777) for f in files} == {"0o600"}
+
+
+def test_database_of_an_older_version_is_made_private() -> None:
+    path = get_settings().db_path
+    path.parent.mkdir(parents=True)
+    path.touch(mode=0o644)
+    path.chmod(0o644)
+    with get_engine().connect():
+        pass
+    assert path.stat().st_mode & 0o777 == 0o600
+
+
+def test_download_link_is_redacted_from_logs() -> None:
+    out = redact('"GET /api/backups/download/eyJhaWQi.Zx_1-2.sIg HTTP/1.1" 200')
+    assert out == '"GET /api/backups/download/[REDACTED] HTTP/1.1" 200'
 
 
 def test_api_docs_are_off_by_default(client: TestClient) -> None:
