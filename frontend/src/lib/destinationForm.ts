@@ -155,6 +155,24 @@ export function toDestinationInput(
   };
 }
 
+/** True when a finished Connect can replace the saved token without changing anything else. */
+export function connectMatchesSaved(
+  record: DestinationRecord | null,
+  clientId: string,
+  scope: DriveScope,
+): record is Extract<DestinationRecord, { type: "gdrive" }> {
+  return record?.type === "gdrive" && (record.config.client_id ?? "") === clientId && record.config.scope === scope;
+}
+
+/** The saved settings of a Drive destination with only the token replaced by a finished Connect. */
+export function reconnectInput(
+  record: Extract<DestinationRecord, { type: "gdrive" }>,
+  flowId: string,
+): DestinationInput {
+  const input = toDestinationInput(recordToValues(record), {});
+  return input.type === "gdrive" ? { ...input, token_flow_id: flowId } : input;
+}
+
 function base64Url(text: string): string {
   const bytes = new TextEncoder().encode(text);
   let binary = "";

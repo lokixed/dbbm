@@ -22,14 +22,21 @@ import { TestResultPanel } from "@/components/TestResultPanel";
 import { useToast } from "@/components/toast";
 import { bindText } from "@/lib/formBinding";
 import {
+  connectMatchesSaved,
   destinationDefaults,
   destinationSchema,
   parsePolicyValue,
+  reconnectInput,
   recordToValues,
   toDestinationInput,
   type DestinationFormValues,
 } from "@/lib/destinationForm";
-import { connectAvailable, connectRedirectUri, useGdriveConnect } from "@/lib/gdriveConnect";
+import {
+  connectAvailable,
+  connectRedirectUri,
+  useGdriveConnect,
+  type ConnectedFlow,
+} from "@/lib/gdriveConnect";
 import { buildSecrets, initialSecret, secretPayload, type SecretState } from "@/lib/secrets";
 
 interface DriveSecrets {
@@ -92,7 +99,37 @@ export function DestinationForm({
   const keepLast = useWatch({ control, name: "keepLast" });
   const keepDays = useWatch({ control, name: "keepDays" });
   const secretsSet = record?.secrets_set ?? {};
-  const drive = useGdriveConnect();
+  const [reconnectNotice, setReconnectNotice] = useState<string | null>(null);
+  const [reconnectSaving, setReconnectSaving] = useState(false);
+  // A reconnect of a saved destination stores the new token at once, so leaving the page cannot
+  // lose it. Other unsaved edits in the form still wait for Save. A changed client ID or scope
+  // falls back to Save, which stores them together with the token.
+  const saveReconnect = async (flow: ConnectedFlow): Promise<boolean> => {
+    if (!connectMatchesSaved(record, flow.clientId, flow.scope)) return false;
+    setFormError(null);
+    setReconnectNotice(null);
+    setReconnectSaving(true);
+    try {
+      const saved = await save.mutateAsync({ id: record.id, input: reconnectInput(record, flow.flowId) });
+      setRecord(saved);
+      setSecrets({
+        token: initialSecret(saved.secrets_set.token ?? false),
+        client_secret: initialSecret(saved.secrets_set.client_secret ?? false),
+      });
+      setSecretErrors({});
+      setReconnectNotice("Google Drive reconnected and the new token saved. Backups to this destination resume.");
+      toast({ title: "Google Drive reconnected", description: saved.name, variant: "success" });
+      return true;
+    } catch (error) {
+      setFormError(
+        `Connected, but saving the new token failed: ${error instanceof Error ? error.message : "unknown error"}. Click Save to try again.`,
+      );
+      return false;
+    } finally {
+      setReconnectSaving(false);
+    }
+  };
+  const drive = useGdriveConnect(saveReconnect);
   const trimmedClientId = clientId.trim();
   const connected =
     drive.state.phase === "connected" &&
@@ -113,9 +150,12 @@ export function DestinationForm({
   const connectProps: GdriveConnectProps = {
     state: drive.state,
     connected,
+    saving: reconnectSaving,
+    savedNotice: reconnectNotice,
     blockedReason: connectBlocked,
     redirectUrl: connectRedirectUri(),
     onConnect: () => {
+      setReconnectNotice(null);
       const secret = typedSecret(secrets.client_secret);
       void drive.connect({
         client_id: trimmedClientId,

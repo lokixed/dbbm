@@ -306,6 +306,43 @@ def test_reconnect_existing_destination_with_stored_secret(
     assert updated.status_code == 200, updated.text
 
 
+def test_reconnect_autosave_clears_needs_reauth(google: FakeGoogle, authed: TestClient) -> None:
+    """The edit form saves a reconnect at once: the saved settings, no secrets, the flow id."""
+    first = connect(authed)
+    created = api_post(authed, "/api/destinations", drive_body(token_flow_id=first)).json()
+    dest_id = uuid.UUID(created["id"])
+    with _db() as db:
+        row = db.get(Destination, dest_id)
+        assert row is not None
+        row.auth_status = "needs_reauth"
+        db.add(row)
+        db.commit()
+
+    started = start(authed, client_secret=None, destination_id=created["id"])
+    assert callback(authed, started.json()["authorize_url"]).status_code == 303
+    body = {
+        "type": "gdrive",
+        "name": created["name"],
+        "config": created["config"],
+        "retention": created["retention"],
+        "secrets": {},
+        "token_flow_id": started.json()["flow_id"],
+    }
+    updated = api_put(authed, f"/api/destinations/{created['id']}", body)
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["auth_status"] == "unknown"
+    assert updated.json()["config"] == created["config"]
+    assert updated.json()["retention"] == created["retention"]
+    with _db() as db:
+        row = db.get(Destination, dest_id)
+        assert row is not None
+        stored = load_secrets(row.secrets_enc)
+    assert json.loads(stored["token"])["refresh_token"] == REFRESH
+    assert stored["client_secret"] == CLIENT_SECRET
+    dashboard = authed.get("/api/dashboard").json()
+    assert all(d["auth_status"] != "needs_reauth" for d in dashboard["destinations"])
+
+
 def test_stored_secret_needs_same_client_id(google: FakeGoogle, authed: TestClient) -> None:
     created = api_post(authed, "/api/destinations", drive_body(token_flow_id=connect(authed)))
     other = start(

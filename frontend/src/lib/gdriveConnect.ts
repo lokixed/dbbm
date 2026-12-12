@@ -60,23 +60,37 @@ export type ConnectState =
   | { phase: "connected"; flowId: string; clientId: string; scope: DriveScope }
   | { phase: "failed"; message: string };
 
+export type ConnectedFlow = Extract<ConnectState, { phase: "connected" }>;
+
 /**
  * Runs "Connect Google Drive": opens Google sign-in in a new tab (so the unsaved form stays) and
- * waits for the done page's message, polling the flow status as a fallback.
+ * waits for the done page's message, polling the flow status as a fallback. `onConnected` runs
+ * once when a flow finishes successfully; when it resolves to true (the token was saved and the
+ * flow used up) the state goes back to idle.
  */
-export function useGdriveConnect() {
+export function useGdriveConnect(onConnected?: (flow: ConnectedFlow) => Promise<boolean>) {
   const [state, setState] = useState<ConnectState>({ phase: "idle" });
   const pending = useRef<{ flowId: string; clientId: string; scope: DriveScope; since: number } | null>(null);
+  const connectedHandler = useRef(onConnected);
+  useEffect(() => {
+    connectedHandler.current = onConnected;
+  });
 
   const finish = useCallback((flowId: string, error: string | null) => {
     const current = pending.current;
     if (!current || current.flowId !== flowId) return;
     pending.current = null;
-    setState(
-      error
-        ? { phase: "failed", message: connectErrorMessage(error) }
-        : { phase: "connected", flowId, clientId: current.clientId, scope: current.scope },
-    );
+    if (error) {
+      setState({ phase: "failed", message: connectErrorMessage(error) });
+      return;
+    }
+    const flow: ConnectedFlow = { phase: "connected", flowId, clientId: current.clientId, scope: current.scope };
+    setState(flow);
+    void connectedHandler.current?.(flow).then((saved) => {
+      if (saved && pending.current === null) {
+        setState((now) => (now.phase === "connected" && now.flowId === flowId ? { phase: "idle" } : now));
+      }
+    });
   }, []);
 
   useEffect(() => {

@@ -30,6 +30,10 @@ export interface GdriveConnectProps {
   state: ConnectState;
   /** The token from a finished Connect is the one that will be saved. */
   connected: boolean;
+  /** A reconnect of a saved destination is storing the new token. */
+  saving: boolean;
+  /** Shown after a reconnect stored the new token on its own. */
+  savedNotice: string | null;
   /** Why Connect is not possible yet, or null when it is. */
   blockedReason: string | null;
   redirectUrl: string | null;
@@ -71,10 +75,17 @@ function AuthorizeCommand({
   return <CodeDisplay code={command} language="bash" copyable wrap highlight={false} />;
 }
 
-function ConnectStatus({ state, connected }: { state: ConnectState; connected: boolean }) {
+function ConnectStatus({ connect }: { connect: GdriveConnectProps }) {
+  const { state, connected, saving, savedNotice } = connect;
+  if (saving) return <HelperText>Google Drive connected. Saving the new token...</HelperText>;
   if (connected) {
-    return <Alert tone="info">Google Drive connected. Save the destination to keep this connection.</Alert>;
+    return (
+      <Alert tone="warning">
+        Google Drive connected, but not saved yet. Click Save to keep this connection; leaving the page drops it.
+      </Alert>
+    );
   }
+  if (savedNotice) return <Alert tone="success">{savedNotice}</Alert>;
   if (state.phase === "waiting" || state.phase === "starting") {
     return <HelperText>Finish signing in to Google in the new tab. This form waits for it.</HelperText>;
   }
@@ -84,7 +95,7 @@ function ConnectStatus({ state, connected }: { state: ConnectState; connected: b
 
 function ConnectSection({ connect, hasToken }: { connect: GdriveConnectProps; hasToken: boolean }) {
   const { state, connected, blockedReason, onConnect } = connect;
-  const busy = state.phase === "starting" || state.phase === "waiting";
+  const busy = state.phase === "starting" || state.phase === "waiting" || connect.saving;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -93,7 +104,7 @@ function ConnectSection({ connect, hasToken }: { connect: GdriveConnectProps; ha
         </Button>
         {blockedReason && !busy && <HelperText>{blockedReason}</HelperText>}
       </div>
-      <ConnectStatus state={state} connected={connected} />
+      <ConnectStatus connect={connect} />
     </div>
   );
 }
