@@ -31,27 +31,34 @@ cd frontend && yarn lint && yarn typecheck && yarn build
 
 ## What CI/CD runs
 
-One workflow, `.github/workflows/ci-cd.yml` ("CI/CD"), runs as a single chain:
+Work on a branch (for example `dev`) and open a pull request into `main`. One workflow,
+`.github/workflows/ci-cd.yml` ("CI/CD"), checks the pull request, then builds and deploys after the
+merge:
 
 ```
-changes -> security -> backend + frontend -> docker -> release -> pages + hub
+pull request:  changes -> security -> backend + frontend
+push to main:  changes -> docker -> release -> pages + hub
 ```
+
+The checks run when the pull request is opened and again on every commit pushed to it. They do not
+run again on the merge, so do not push straight to `main`: that skips them. The image is built,
+tested and scanned only after the merge; if that fails, nothing is published.
 
 The first job (`changes`) lists the files a push or pull request touched. The checks and the image
 build run only when their files changed and are skipped otherwise. Release, pages and hub run on
-every push to `main`, whatever changed. A failure stops every stage after it. Pull requests run the
-checks but never publish.
+every push to `main`, whatever changed. A failure stops every stage after it.
 
-| Changed files | Runs |
-|---|---|
-| `backend/`, `scripts/` | backend tests, image build and tests, security checks, then publish |
-| `frontend/` | frontend checks, image build and tests, security checks, then publish |
-| `Dockerfile`, `.dockerignore` | image build and tests, security checks, then publish |
-| anything else (`site/`, `docs/`, `README.md`, ...) | publish only |
-| `.github/workflows/ci-cd.yml` | everything |
+| Changed files | On the pull request | After the merge |
+|---|---|---|
+| `backend/`, `scripts/` | security checks, backend tests | image build and tests, then publish |
+| `frontend/` | security checks, frontend checks | image build and tests, then publish |
+| `Dockerfile`, `.dockerignore` | security checks | image build and tests, then publish |
+| anything else (`site/`, `docs/`, `README.md`, ...) | nothing | publish only |
+| `.github/workflows/ci-cd.yml` | all checks | image build and tests, then publish |
 
 "Publish" is release (image tags and, when the commits call for it, a new version), the GitHub Pages
-deploy and the Docker Hub description. A manual run, a new branch or a force push runs everything.
+deploy and the Docker Hub description. A manual run does everything, checks included (it publishes
+only on `main`).
 A failed GitHub Pages deploy or Docker Hub description update fails the run.
 
 ## Commit messages
@@ -67,7 +74,7 @@ Use [Conventional Commits](https://www.conventionalcommits.org): `feat: ...`, `f
 
 ## Releases
 
-Releases are automatic and nobody types a version number. When every CI job passes on `main`, the
+Releases are automatic and nobody types a version number. When the image build and tests pass on `main`, the
 `release` job in `.github/workflows/ci-cd.yml` publishes the image to Docker Hub and GHCR.
 
 - Every green push that changes the image updates the `latest`, `edge` and `sha-<commit>` tags.

@@ -1,9 +1,12 @@
 name: CI/CD
 
-# One run, in this order. The checks and the image are skipped when none of their files changed;
-# release, pages and hub run on every push to main:
-#   changes -> security -> backend + frontend -> docker -> release -> pages + hub
-# A failure stops every later stage. Pull requests run the checks but never publish.
+# Checks run on the pull request; the build and the deploy run after the merge (a push to main):
+#   pull request:  changes -> security -> backend + frontend
+#   push to main:  changes -> docker -> release -> pages + hub
+#   manual run:    everything, in that order (release, pages and hub only on main)
+# The checks and the image are skipped when none of their files changed; release, pages and hub run
+# on every push to main. A failure stops every later stage. A commit pushed straight to main skips
+# the checks, so change main through pull requests only.
 on:
   push:
     branches: [main]
@@ -80,9 +83,10 @@ jobs:
           check site "."
           check hub "."
 
+  # Pull requests and manual runs only: a merge does not repeat the checks.
   backend:
     needs: [changes, security]
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.backend == 'true'
+    if: always() && !failure() && !cancelled() && github.event_name != 'push' && needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
     defaults:
@@ -115,9 +119,10 @@ jobs:
         if: steps.docker.outputs.available == 'true'
         run: pytest -m integration
 
+  # Pull requests and manual runs only, like backend.
   frontend:
     needs: [changes, security]
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.frontend == 'true'
+    if: always() && !failure() && !cancelled() && github.event_name != 'push' && needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
     defaults:
@@ -134,10 +139,11 @@ jobs:
       - run: yarn typecheck
       - run: yarn build
 
-  # Dependency, secret and image scanning. High severity findings fail the build.
+  # Dependency and secret scanning, on pull requests and manual runs. High severity findings fail the
+  # run. The image is scanned in the docker job.
   security:
     needs: changes
-    if: needs.changes.outputs.code == 'true'
+    if: github.event_name != 'push' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10 # a hung test must fail fast, not run for the 6 h default
     steps:
@@ -165,10 +171,11 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  # Builds, tests and scans the image after the merge. A failure here stops the publish.
   docker:
     needs: [changes, backend, frontend]
-    # Skipped needs are fine (only one side may have changed); a failed one is not.
-    if: always() && !failure() && !cancelled() && needs.changes.outputs.image == 'true'
+    # Skipped needs are fine (the checks do not run on a push); a failed one is not.
+    if: always() && !failure() && !cancelled() && github.event_name != 'pull_request' && needs.changes.outputs.image == 'true'
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
