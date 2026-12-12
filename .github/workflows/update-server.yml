@@ -1,0 +1,111 @@
+name: Update server
+
+# Maintainer's own server only; not part of building or releasing DBBM. After "Build and deploy"
+# succeeds on main and has released a version, this asks DockRadar
+# (https://github.com/ankityadavpurson/dockradar) to pull the tag the running DBBM container uses and
+# recreate it. Run it by hand to update the server at any time.
+#
+# It follows the other workflow instead of the release event, because a release created with the
+# workflow token does not start workflows. GitHub uses the copy of this file on main.
+#
+# Setup (repository Settings > Secrets and variables > Actions):
+#   variable DOCKRADAR_URL            https address of the DockRadar hub; unset skips the job
+#   secret   DOCKRADAR_WEBHOOK_TOKEN  token of the DockRadar webhook for <docker hub user>/dbbm:latest
+#   secrets  CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET  Cloudflare Access service token, accepted by
+#            an Access application for the path /api/hooks/update only. It expires; renew it in time.
+on:
+  workflow_run:
+    workflows: ["Build and deploy"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-server
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: vars.DOCKRADAR_URL != '' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # The release commit is made on top of the commit that was built, so the latest release belongs
+      # to that run when its parent is the run's commit. A manual run always updates.
+      - name: Was a version released
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BUILT_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "update=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          tag="$(gh release list --exclude-drafts --exclude-pre-releases --limit 1 --json tagName --jq '.[0].tagName // empty')"
+          parent=""
+          if [ -n "$tag" ]; then parent="$(gh api "repos/${GH_REPO}/commits/${tag}" --jq '.parents[0].sha')"; fi
+          if [ -n "$parent" ] && [ "$parent" = "$BUILT_SHA" ]; then
+            echo "Released ${tag}"
+            echo "update=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "update=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::That run released no version; the server is left as it is."
+          fi
+      - name: Ask DockRadar to update DBBM
+        if: steps.release.outputs.update == 'true'
+        env:
+          DOCKRADAR_URL: ${{ vars.DOCKRADAR_URL }}
+          DOCKRADAR_WEBHOOK_TOKEN: ${{ secrets.DOCKRADAR_WEBHOOK_TOKEN }}
+          CF_ACCESS_CLIENT_ID: ${{ secrets.CF_ACCESS_CLIENT_ID }}
+          CF_ACCESS_CLIENT_SECRET: ${{ secrets.CF_ACCESS_CLIENT_SECRET }}
+          RETRY_DELAY: "30"
+          MAX_TIME: "180"
+        run: |
+          for name in DOCKRADAR_WEBHOOK_TOKEN CF_ACCESS_CLIENT_ID CF_ACCESS_CLIENT_SECRET; do
+            if [ -z "${!name}" ]; then echo "::error::Set the ${name} secret"; exit 1; fi
+          done
+          body="$(mktemp)"
+          for attempt in $(seq 1 9); do
+            : > "$body"
+            code=0
+            # No -L: a redirect is the Cloudflare Access login page, not the hub.
+            result="$(curl -sS -X POST --connect-timeout 15 --max-time "$MAX_TIME" \
+              -o "$body" -w '%{http_code} %{time_pretransfer}' \
+              -H "Authorization: Bearer ${DOCKRADAR_WEBHOOK_TOKEN}" \
+              -H "CF-Access-Client-Id: ${CF_ACCESS_CLIENT_ID}" \
+              -H "CF-Access-Client-Secret: ${CF_ACCESS_CLIENT_SECRET}" \
+              "${DOCKRADAR_URL%/}/api/hooks/update?wait=true")" || code=$?
+            status="${result%% *}"
+            # 28 is a timeout. Once connected, the request was sent and the update goes on without us.
+            if [ "$code" = 28 ] && [ "${result##* }" != 0.000000 ]; then status=524; fi
+            message="$(jq -r '.message? // .detail.message? // .detail? // empty | strings' "$body" 2> /dev/null | tr '\r\n' '  ' || true)"
+            echo "Attempt ${attempt}: HTTP ${status}. ${message}"
+            case "$status" in
+              200)
+                echo "::notice::DockRadar updated DBBM on the server."
+                exit 0
+                ;;
+              409)
+                if [ "$attempt" -lt 9 ]; then sleep "$RETRY_DELAY"; fi
+                ;;
+              524)
+                # Not retried: a second call would restart DBBM again.
+                echo "::warning::The update was still running when the request timed out. Check the result in DockRadar."
+                exit 0
+                ;;
+              302 | 401 | 403)
+                echo "::error::Refused (HTTP ${status}). Check the Cloudflare Access service token and the DockRadar webhook token."
+                exit 1
+                ;;
+              *)
+                echo "::error::DockRadar did not update DBBM (HTTP ${status}, curl exit ${code})."
+                exit 1
+                ;;
+            esac
+          done
+          echo "::error::DockRadar was busy with another scan or update. Re-run this job."
+          exit 1
