@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "xedonium/theme";
-import { setUnauthorizedHandler } from "@/api/client";
+import { checkConnection, setUnauthorizedHandler } from "@/api/client";
+import { useConnectionProblem } from "@/api/connection";
 import { Layout } from "@/components/Layout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { ToastProvider } from "@/components/toast";
@@ -52,6 +53,26 @@ function UnauthorizedRedirect() {
   return null;
 }
 
+const CONNECTION_CHECK_MS = 5000;
+
+// Reconnects on its own when the server is back, then reloads what failed meanwhile. An expired
+// session needs the user, so it is not checked again.
+function ConnectionMonitor() {
+  const problem = useConnectionProblem();
+  const wasDisconnected = useRef(false);
+
+  useEffect(() => {
+    if (wasDisconnected.current && !problem) {
+      void queryClient.refetchQueries({ type: "active", predicate: (query) => query.state.status === "error" });
+    }
+    wasDisconnected.current = problem !== null;
+    if (!problem || problem === "session") return;
+    const timer = window.setInterval(() => void checkConnection(), CONNECTION_CHECK_MS);
+    return () => window.clearInterval(timer);
+  }, [problem]);
+  return null;
+}
+
 export default function App() {
   return (
     <ThemeProvider storageKey="dbbm-theme">
@@ -59,6 +80,7 @@ export default function App() {
         <ToastProvider>
           <BrowserRouter>
             <UnauthorizedRedirect />
+            <ConnectionMonitor />
             <RouteTitle />
             <Routes>
               <Route path="/docs" element={<DocsPage />} />

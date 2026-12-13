@@ -11,6 +11,7 @@ import { FullPageSpinner } from "@/components/Spinner";
 import { AuthBackdrop } from "@/components/AuthBackdrop";
 import { AuthFooter } from "@/components/AuthFooter";
 import { AuthHeader } from "@/components/AuthHeader";
+import { ConnectionBanner } from "@/components/ConnectionBanner";
 
 const MIN_PASSWORD_LENGTH = 12;
 
@@ -63,6 +64,7 @@ export default function SetupPage() {
         className="w-full max-w-sm"
       >
         <AuthHeader title="Welcome to DBBM" subtitle={"Create the administrator account to get started."} />
+        <ConnectionBanner className="mb-4" />
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field
             label="Username"

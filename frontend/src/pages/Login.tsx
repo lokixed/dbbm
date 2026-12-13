@@ -11,6 +11,7 @@ import { FullPageSpinner } from "@/components/Spinner";
 import { AuthBackdrop } from "@/components/AuthBackdrop";
 import { AuthFooter } from "@/components/AuthFooter";
 import { AuthHeader } from "@/components/AuthHeader";
+import { ConnectionBanner } from "@/components/ConnectionBanner";
 
 interface LocationState {
   from?: string;
@@ -48,6 +49,7 @@ export default function LoginPage() {
         className="w-full max-w-sm"
       >
         <AuthHeader title="Sign in" subtitle={state.notice ?? "Sign in to DBBM."} />
+        <ConnectionBanner className="mb-4" />
         <form onSubmit={handleSubmit} className="space-y-4">
           <Field
             label="Username"

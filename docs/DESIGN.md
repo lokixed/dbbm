@@ -564,6 +564,10 @@ UX rules:
 - Destructive actions require confirmation; restore requires typing the target database name.
 - Every long action shows progress and is cancelable.
 - Errors show a plain-language cause and the relevant log excerpt.
+- When an API call does not reach DBBM, a banner says why: the session of a reverse proxy may have
+  expired, the server can't be reached, or it isn't responding. The client tells these apart from
+  DBBM's own errors because the API never redirects a fetch, and its own 401, 403, 502, 503 and 504
+  answers are JSON; keep it that way. Except for an expired session, the UI checks again every 5 s and reloads what failed.
 
 ---
 

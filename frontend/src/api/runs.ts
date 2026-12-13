@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ApiError, api } from "./client";
+import { ApiError, api, apiFetch } from "./client";
 import { fetchAllPages, MAX_API_PAGE } from "./fetchAll";
 import {
   ACTIVE_STATUSES,
@@ -102,8 +102,7 @@ export function useDashboard() {
 
 /** The whole log as plain text; used when the live stream is unavailable or has finished. */
 export async function fetchRunLog(id: string): Promise<string> {
-  const response = await fetch(`/api/runs/${encodeURIComponent(id)}/logs?format=text`, {
-    credentials: "same-origin",
+  const response = await apiFetch(`/api/runs/${encodeURIComponent(id)}/logs?format=text`, {
     headers: { Accept: "text/plain" },
   });
   if (!response.ok) throw new ApiError(response.status, `Could not load the log (${response.status})`, null);

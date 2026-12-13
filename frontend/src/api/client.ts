@@ -1,3 +1,5 @@
+import { ConnectionError, findProblem, reportConnection, type ConnectionProblem } from "./connection";
+
 const CSRF_COOKIE = "dbbm_csrf";
 const CSRF_HEADER = "X-CSRF-Token";
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -46,6 +48,22 @@ function describeError(detail: unknown, fallback: string): string {
   return fallback;
 }
 
+/** fetch() for the API: throws ConnectionError when the answer did not come from DBBM. */
+export async function apiFetch(path: string, init: RequestInit): Promise<Response> {
+  let response: Response | null = null;
+  let problem: ConnectionProblem | null;
+  try {
+    // "manual": a login redirect to another site would otherwise only show up as "Failed to fetch".
+    response = await fetch(path, { ...init, credentials: "same-origin", redirect: "manual" });
+    problem = findProblem(response);
+  } catch {
+    problem = "unreachable";
+  }
+  reportConnection(problem);
+  if (problem || !response) throw new ConnectionError(problem ?? "unreachable");
+  return response;
+}
+
 async function send(path: string, method: string, body: unknown): Promise<Response> {
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
@@ -53,10 +71,9 @@ async function send(path: string, method: string, body: unknown): Promise<Respon
     const token = readCookie(CSRF_COOKIE);
     if (token) headers[CSRF_HEADER] = token;
   }
-  return fetch(path, {
+  return apiFetch(path, {
     method,
     headers,
-    credentials: "same-origin",
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -95,4 +112,9 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     describeError(detail, `Request failed (${response.status})`),
     detail,
   );
+}
+
+/** Asks for a cheap public endpoint; apiFetch reports whether DBBM answered. */
+export async function checkConnection(): Promise<void> {
+  await api("/api/version", { redirectOn401: false }).catch(() => undefined);
 }
