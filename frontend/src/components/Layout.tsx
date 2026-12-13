@@ -21,6 +21,7 @@ import SunIcon from "xedonium/icons/Sun";
 import UserIcon from "xedonium/icons/User";
 import { useLogout, useMe } from "@/api/auth";
 import { AppVersion } from "@/components/AppVersion";
+import { ConnectionBanner } from "@/components/ConnectionBanner";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Logo } from "@/components/Logo";
 
@@ -123,6 +124,7 @@ export function Layout() {
             <MenuIcon className="h-4 w-4" />
           </Button>
         </div>
+        <ConnectionBanner className="sticky top-0 z-30 mb-4" />
         <Outlet />
       </main>
       <Drawer open={menuOpen} onClose={() => setMenuOpen(false)} side="left" width="max-w-xs" padded={false} title={brand}>
