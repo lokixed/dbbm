@@ -8,6 +8,10 @@ Format: [Keep a Changelog](https://keepachangelog.com). Versions follow [semver]
 - A clear message when DBBM can't be reached. An expired login on a reverse proxy, a stopped server
   or a lost network showed as *Failed to fetch*, or opened the sign-in page. A banner now says which
   it is, and the page reconnects on its own when the server is back.
+## [1.0.1] - 2026-12-12
+
+### Changed
+- update documentation for stable release and CI workflows
 
 ## [1.0.0] - 2026-12-12
 
